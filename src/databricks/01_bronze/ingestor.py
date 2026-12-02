@@ -25,6 +25,10 @@ asset = "dolar"
 
 file_name = f"{catalog}.{schema}.{asset}"
 
+
+# COMMAND ----------
+
+
 # asset = [
 #     aapl,
 #     amzn,
@@ -53,12 +57,32 @@ file_name = f"{catalog}.{schema}.{asset}"
 
 # COMMAND ----------
 
-utils.table_exists(catalog=catalog, database=schema, table=asset)
+utils.table_exists(spark=spark, catalog=catalog, database=schema, table=api)
+
+# COMMAND ----------
+
+df_bcb = spark.read.format("json").load(f"/Volumes/raw/painel_macro/full_load/{api}/{asset}/dolar_20261125T130843Z.json")
+
+df_bcb = (df_bcb
+    .withColumn("clean_name", F.replace(F.col("_metadata.file_name"), F.lit(".json"), F.lit("")))
+    .withColumn("asset", F.split(F.col("clean_name"), "_")[0])
+    .withColumn("extract_date", F.split(F.col("clean_name"), "_")[1])
+    .withColumn("processed_at", F.date_format(F.current_timestamp(), "yyyyMMdd'T'HHmmss'Z'"))
+    .drop("clean_name")
+)
+
+df_bcb = (df_bcb
+          .select("asset", "extract_date", F.explode("value").alias("item"))
+          .select("asset", "extract_date", "item.*")
+          .withColumn("processed_at", F.date_format(F.current_timestamp(), "yyyyMMdd'T'HHmmss'Z'"))
+          )
+
+display(df_bcb)
 
 # COMMAND ----------
 
 # DBTITLE 1,bcb normalizer
-df_bcb = spark.read.format("json").load(f"/Volumes/raw/painel_macro/full_load/{api}/{asset}/dolar_20261125T130843Z.json")
+df_bcb = spark.read.format("json").option("multiLine", "true").load(f"/Volumes/raw/painel_macro/full_load/{api}/{asset}/dolar_20261125T130843Z.json")
 
 df_bcb = (df_bcb
     .withColumn("clean_name", F.replace(F.col("_metadata.file_name"), F.lit(".json"), F.lit("")))
@@ -184,3 +208,32 @@ df_bcb = (
     .withColumnRenamed("paridadeVenda", "paridade_venda")
     .withColumnRenamed("tipoBoletim", "tipo_boletim")
 )
+
+
+# COMMAND ----------
+
+
+archives_location = f"/Volumes/raw/painel_macro/full_load/{api}/{asset}/*.json"
+
+def read_json(archives_location: str):
+
+        df = (spark.read
+                .format("json")
+                .option("multiLine", "true")
+                .load(archives_location)
+                .withColumn("clean_name", F.replace(F.col("_metadata.file_name"), F.lit(".json"), F.lit("")))
+                .withColumn("asset", F.split(F.col("clean_name"), "_")[0])
+                .withColumn("extract_date", F.split(F.col("clean_name"), "_")[1])
+                .withColumn("processed_at", F.date_format(F.current_timestamp(), "yyyyMMdd'T'HHmmss'Z'"))
+                .drop("clean_name")
+                )
+
+
+
+df_bcb = (df_bcb
+        .select("asset", "extract_date", F.explode("value").alias("item"))
+        .select("asset", "extract_date", "item.*")
+        .withColumn("processed_at", F.date_format(F.current_timestamp(), "yyyyMMdd'T'HHmmss'Z'"))
+        )
+
+
