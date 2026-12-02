@@ -21,7 +21,7 @@ from bcb import (
     s3_route_bcb,
     urls_bcb,
 )
-from bcb_ptax import (
+from ptax import (
     name_list_ptax,
     path_storage_ptax,
     s3_route_ptax,
