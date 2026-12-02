@@ -1,8 +1,8 @@
 # %%
 from datetime import datetime, timezone, timedelta
 
-s3_route_ptax = ["painel_macro/cdc/bcb/"]
-path_storage_ptax = ["./storage/bcb/cdc/"]
+s3_route_ptax = ["painel_macro/cdc/ptax/"]
+path_storage_ptax = ["./storage/ptax/cdc/"]
 
 time_delay_7days = (datetime.now(timezone.utc) - timedelta(days=6)).strftime("%m-%d-%Y")
 time_now = datetime.now(timezone.utc).strftime("%m-%d-%Y")
