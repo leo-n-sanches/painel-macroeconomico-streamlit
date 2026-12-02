@@ -2,7 +2,7 @@ name: ETL_Panel
 
 on:
   schedule:
-    - cron: '22 23 * * *'
+    - cron: '24 23 * * *'
   workflow_dispatch:
 
 jobs:
