@@ -3,74 +3,94 @@ from pyspark.sql import functions as F
 import json
 import datetime
 
-def table_exists(spark, catalog, schema, table):
+def table_exists(spark, catalog: str, schema: str, api: str):
     count = (spark.sql(f"SHOW TABLES FROM {catalog}.{schema}")
-                  .filter(f"database = '{schema}' AND tablename = '{table}'")
+                  .filter(f"database = '{schema}' AND tablename = '{api}'")
                   .count())
     return count == 1
 
 
-def normalize_dfs(dfs):
-    df_bcb = dfs["bcb"]
-    df_frank = dfs["frankfurther"]
-    df_ptax = (dfs["ptax"]
-            .select("asset", "extract_date", "processed_at", "op", F.explode("value").alias("item"))
-            .select("asset", "extract_date", "processed_at", "op", "item.*")
-            .withColumnRenamed("cotacaoCompra", "cotacao_compra")
-            .withColumnRenamed("cotacaoVenda", "cotacao_venda")
-            .withColumnRenamed("dataHoraCotacao", "data_hora_cotacao")
-            .withColumnRenamed("paridadeCompra", "paridade_compra")
-            .withColumnRenamed("paridadeVenda", "paridade_venda")
-            .withColumnRenamed("tipoBoletim", "tipo_boletim")
-            )
+def read_apis(spark, api: str, base_path: str, assets: list):
+
+    routes = [f"{base_path}/{api}/{asset}/*.json" for asset in assets]
     
-    df_brapi = (dfs["brapi"]
-            .select("asset", "extract_date", "processed_at", "op", F.explode("results").alias("item"))
-            .select("asset", "extract_date", "processed_at", "op", F.explode("item.data.historicalDataPrice").alias("preco"))
-            .select("asset", "extract_date", "processed_at", "op", "preco.*")
-            .withColumnRenamed("adjustedClose", "adjusted_close")
-            )
-
-    alpha_map = """
-    MAP<STRING, STRUCT<
-        `1. open`: STRING,
-        `2. high`: STRING,
-        `3. low`: STRING,
-        `4. close`: STRING,
-        `5. volume`: STRING
-    >>
-    """
-
-    df_alpha = (dfs["alphavantage"]
-            .withColumn("ts_map", F.from_json(F.to_json("Time Series (Daily)"), alpha_map))
-            .select("asset", "extract_date", "processed_at", "op", F.explode("ts_map").alias("date", "values"))
-            .select("asset", "extract_date", "processed_at", "op", "date", "values.*")
-            .withColumnRenamed("1. open", "open")
-            .withColumnRenamed("2. high", "high")
-            .withColumnRenamed("3. low", "low")
-            .withColumnRenamed("4. close", "close")
-            .withColumnRenamed("5. volume", "volume")
-            )
-
-    return df_ptax, df_brapi, df_alpha, df_bcb, df_frank
+    df_read = (spark.read
+                    .format("json")
+                    .option("multiLine", "true")
+                    .load(routes)
+                    .withColumn("clean_name", F.replace(F.col("_metadata.file_name"), F.lit(".json"), F.lit("")))
+                    .withColumn("asset", F.split(F.col("clean_name"), "_")[0])
+                    .withColumn("extract_date", F.split(F.col("clean_name"), "_")[1])
+                    .withColumn("processed_at", F.date_format(F.current_timestamp(), "yyyyMMdd'T'HHmmss'Z'"))
+                    .withColumn("op", F.lit("U"))
+                    .drop("clean_name")
+                    )
+    return df_read
 
 
-def read_apis(spark, apis: dict, base_path: str) -> dict:
+def normalize_df(df_read, api: str):
+    if api == "bcb":
+        return df_read.withColumnRenamed("data", "date")
         
-    dfs = {}
-
-    for api_name, assets_api in apis.items():
-        routes = [f"{base_path}/{api_name}/{a}/*.json" for a in assets_api]
+    elif api == "frankfurther":
+        return df_read
         
-        dfs[api_name] = (spark.read
-                              .format("json")
-                              .option("multiLine", "true")
-                              .load(routes)
-                              .withColumn("clean_name", F.replace(F.col("_metadata.file_name"), F.lit(".json"), F.lit("")))
-                              .withColumn("asset", F.split(F.col("clean_name"), "_")[0])
-                              .withColumn("extract_date", F.split(F.col("clean_name"), "_")[1])
-                              .withColumn("processed_at", F.date_format(F.current_timestamp(), "yyyyMMdd'T'HHmmss'Z'"))
-                              .withColumn("op", F.lit("U"))
-                              .drop("clean_name")
-                              )
-    return dfs
+    elif api == "ptax":
+        ptax_cols = {
+            "cotacaoCompra": "cotacao_compra",
+            "cotacaoVenda": "cotacao_venda",
+            "dataHoraCotacao": "date",
+            "paridadeCompra": "paridade_compra",
+            "paridadeVenda": "paridade_venda",
+            "tipoBoletim": "tipo_boletim"
+        }
+        return (
+            df_read.select("asset", "extract_date", "processed_at", "op", F.explode("value").alias("item"))
+              .select("asset", "extract_date", "processed_at", "op", "item.*")
+              .withColumnsRenamed(ptax_cols)
+        )
+        
+    elif api == "brapi":
+        return (
+            df_read.select("asset", "extract_date", "processed_at", "op", F.explode("results").alias("item"))
+              .select("asset", "extract_date", "processed_at", "op", F.explode("item.data.historicalDataPrice").alias("preco"))
+              .select("asset", "extract_date", "processed_at", "op", "preco.*")
+              .withColumnRenamed("adjustedClose", "adjusted_close")
+        )
+        
+    elif api == "alphavantage":
+        alpha_map = """
+        MAP<STRING, STRUCT<
+            `1. open`: STRING,
+            `2. high`: STRING,
+            `3. low`: STRING,
+            `4. close`: STRING,
+            `5. volume`: STRING
+        >>
+        """
+        alpha_cols = {
+            "1. open": "open",
+            "2. high": "high",
+            "3. low": "low",
+            "4. close": "close",
+            "5. volume": "volume"
+        }
+        return (
+            df_read.withColumn("ts_map", F.from_json(F.to_json("Time Series (Daily)"), alpha_map))
+              .select("asset", "extract_date", "processed_at", "op", F.explode("ts_map").alias("date", "values"))
+              .select("asset", "extract_date", "processed_at", "op", "date", "values.*")
+              .withColumnsRenamed(alpha_cols)
+        )
+        
+    else:
+        raise ValueError(f"API '{api}' não suportada na normalização.")
+
+
+def save_df(df_bronze, catalog: str, schema: str, api: str):
+
+    save = (df_bronze.write
+                    .format("delta")
+                    .mode("overwrite")
+                    .option("delta.enableChangeDataFeed", "true")
+                    .saveAsTable(f"{catalog}.{schema}.{api}")
+                    )
