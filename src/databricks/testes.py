@@ -14,9 +14,8 @@
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC CREATE TABLE IF NOT EXISTS bronze.painel_macro.bcb
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC DROP TABLE IF EXISTS bronze.painel_macro.ptax
+# MAGIC DROP TABLE IF EXISTS bronze.painel_macro.ptax;
+# MAGIC DROP TABLE IF EXISTS bronze.painel_macro.bcb;
+# MAGIC DROP TABLE IF EXISTS bronze.painel_macro.brapi;
+# MAGIC DROP TABLE IF EXISTS bronze.painel_macro.alphavantage;
+# MAGIC DROP TABLE IF EXISTS bronze.painel_macro.frankfurther
