@@ -99,7 +99,7 @@ class IngestorCDC(Ingestor):
         return df
 
     def save(self, df):
-        checkpoint_path = f"/Volumes/raw/{self.schema}/cdc/_checkpoints/{self.api}/"
+        checkpoint_path = f"/Volumes/raw/{self.schema}/_checkpoints/{self.api}/"
 
         def process_batch(batch_df, batch_id):
             df_normalized = self.normalize_dfs(batch_df)
