@@ -30,63 +30,37 @@ apis = {
 }
 
 archives_full_load = "/Volumes/raw/painel_macro/full_load"
-archives_cdc = "/Volumes/raw/painel_macro/cdc"
-
-# id_field = dbutils.widgets.get("id_field")
-# timestamp_field = dbutils.widgets.get("timestamp_field")
-
-# file_name = f"{catalog}.{schema}.{asset}"
+archives_cdc = f"/Volumes/raw/painel_macro/cdc/{api}/*/*.json"
 
 
 # COMMAND ----------
 
-# MAGIC %skip
-# MAGIC if not utils.table_exists(spark=spark, catalog=catalog, schema=schema, api=api):
-# MAGIC
-# MAGIC     print("Tabela não existente, criando a tabela...")
-# MAGIC
-# MAGIC     ingest_full_load = ingestors.Ingestor(spark=spark, 
-# MAGIC                                           api=api,
-# MAGIC                                           catalog=catalog, 
-# MAGIC                                           schema=schema
-# MAGIC                                           )
-# MAGIC
-# MAGIC     ingest_full_load.execute_load(base_path=archives_full_load,
-# MAGIC                                   assets=apis[api]
-# MAGIC                                   )
-# MAGIC     print("Tabela criada com sucesso!")
-# MAGIC
-# MAGIC else:
-# MAGIC
-# MAGIC     print("Tabela já existente")
+if not utils.table_exists(spark=spark, catalog=catalog, schema=schema, api=api):
 
-# COMMAND ----------
+    print("Tabela não existente, criando a tabela...")
 
-df_read = utils.read_apis(spark=spark, api=api, base_path=archives_cdc, assets=apis[api])
-df_bronze = utils.normalize_df(df_read=df_read, api=api)
+    ingest_full_load = ingestors.Ingestor(spark=spark, 
+                                          api=api,
+                                          catalog=catalog, 
+                                          schema=schema,
+                                          assets=apis[api]
+                                          )
 
-display(df_bronze)
-
-
-# COMMAND ----------
-
-df_bronze.createOrReplaceTempView("view_df_bronze")
-
-if api == "ptax":
-    partition_cols = "asset, date, tipo_boletim"
-
-elif api in ["bcb", "brapi", "alphavantage", "frankfurther"]:
-    partition_cols = "asset, date"
+    ingest_full_load.execute_load(base_path=archives_full_load)
     
+    print("Tabela criada com sucesso!")
+
 else:
-    raise ValueError(f"Invalid API: {api}")
 
-query = f'''
-SELECT *
-FROM view_df_bronze
-QUALIFY row_number() OVER (PARTITION BY asset, date, tipo_boletim ORDER BY extract_date DESC) = 1
-'''
+    print("Tabela já existente")
 
-df_cdc = spark.sql(query)
+# COMMAND ----------
 
-display(df_cdc)
+ingestor_cdc = ingestors.IngestorCDC(spark=spark, 
+                                    api=api,
+                                    catalog=catalog, 
+                                    schema=schema,
+                                    assets=apis[api]
+                                    )
+
+ingestor_cdc.execute(base_path=archives_cdc)

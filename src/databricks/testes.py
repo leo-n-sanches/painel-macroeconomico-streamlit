@@ -9,7 +9,7 @@
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM bronze.painel_macro.brapi
+# MAGIC SELECT * FROM bronze.painel_macro.ptax
 
 # COMMAND ----------
 
@@ -19,4 +19,4 @@
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC DROP TABLE IF EXISTS bronze.painel_macro.brapi
+# MAGIC DROP TABLE IF EXISTS bronze.painel_macro.ptax
