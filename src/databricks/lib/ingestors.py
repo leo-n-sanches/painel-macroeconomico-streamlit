@@ -78,7 +78,7 @@ class IngestorCDC(Ingestor):
             
     def load(self, base_path):
 
-        checkpoint_schema = f"/Volumes/raw/{self.schema}/cdc/_checkpoints/{self.api}_schema/"
+        checkpoint_schema = f"/Volumes/raw/{self.schema}/_checkpoints/{self.api}_schema/"
 
         df = (self.spark
                     .readStream
