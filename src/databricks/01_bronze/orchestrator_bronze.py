@@ -1,8 +1,4 @@
 # Databricks notebook source
-# /// script
-# [tool.databricks.environment]
-# environment_version = "6"
-# ///
 # DBTITLE 1,imports
 import delta
 import sys
@@ -29,8 +25,9 @@ apis = {
     "frankfurther": ["yuan"]
 }
 
+assets = apis[api]
 archives_full_load = "/Volumes/raw/painel_macro/full_load"
-archives_cdc = f"/Volumes/raw/painel_macro/cdc/{api}/*/*.json"
+archives_cdc = f"/Volumes/raw/painel_macro/cdc/{api}/"
 
 
 # COMMAND ----------
@@ -46,7 +43,7 @@ if not utils.table_exists(spark=spark, catalog=catalog, schema=schema, api=api):
                                           assets=apis[api]
                                           )
 
-    ingest_full_load.execute_load(base_path=archives_full_load)
+    ingest_full_load.execute_bronze_full_load(base_path=archives_full_load)
     
     print("Tabela criada com sucesso!")
 
@@ -56,11 +53,11 @@ else:
 
 # COMMAND ----------
 
-ingestor_cdc = ingestors.IngestorCDC(spark=spark, 
-                                    api=api,
-                                    catalog=catalog, 
-                                    schema=schema,
-                                    assets=apis[api]
-                                    )
+ingestor_stream = ingestors.IngestorStream( spark=spark, 
+                                            api=api,
+                                            catalog=catalog, 
+                                            schema=schema,
+                                            assets=apis[api],
+                                             )
 
-ingestor_cdc.execute(base_path=archives_cdc)
+ingestor_stream.execute_bronze_stream(base_path=archives_cdc)
