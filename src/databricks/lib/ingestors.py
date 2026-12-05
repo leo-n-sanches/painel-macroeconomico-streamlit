@@ -2,7 +2,6 @@ import delta
 from pyspark.sql import functions as F
 import utils
 
-
 class Ingestor():
     def __init__(self, spark, api, catalog, schema, assets):
         self.spark = spark
@@ -24,14 +23,64 @@ class Ingestor():
         return utils.save_df(df_bronze, self.catalog, self.schema, self.api)
 
 
-    def execute_load(self, base_path):
+    def execute_bronze_full_load(self, base_path):
         df_read = self.read_jsons(base_path)
         df_bronze = self.normalize_dfs(df_read)
         return self.save_dfs(df_bronze)
+    
+
+class IngestorStream(Ingestor):
+    def __init__(self, spark, api, catalog, schema, assets):
+            super().__init__(spark, api, catalog, schema, assets)
+
+    def load_stream(self, base_path):  
+
+        checkpoint_schema = f"/Volumes/raw/{self.schema}/checkpoints/{self.api}_bronze_schema/"
+
+        df = (self.spark
+                .readStream
+                .format("cloudFiles")
+                .option("cloudFiles.format", "json")
+                .option("cloudFiles.schemaLocation", checkpoint_schema)
+                .option("cloudFiles.inferColumnTypes", "true")
+                .option("multiLine", "true")
+                .load(base_path)
+                .withColumn("clean_name", F.replace(F.col("_metadata.file_name"), F.lit(".json"), F.lit("")))
+                .withColumn("asset", F.split(F.col("clean_name"), "_")[0])
+                .withColumn("extract_date", F.split(F.col("clean_name"), "_")[1])
+                .withColumn("processed_at", F.date_format(F.current_timestamp(), "yyyyMMdd'T'HHmmss'Z'"))
+                .withColumn("op", F.lit("U"))
+                .drop("clean_name")
+                )
+        
+        return df
+
+    def save_stream(self, base_path, df):
+        
+        checkpoint_path = f"/Volumes/raw/{self.schema}/checkpoints/{self.api}_bronze/"
+
+        tablename = f"{self.catalog}.{self.schema}.{self.api}"
+
+        df_normalized = utils.normalize_df(df_read=df, api=self.api)
+
+        stream = (
+            df_normalized.writeStream
+            .format("delta")
+            .outputMode("append")
+            .option("checkpointLocation", checkpoint_path)
+            .option("mergeSchema", "true")
+            .trigger(availableNow=True)
+            .toTable(tablename)
+        )
+        stream.awaitTermination()
+
+    def execute_bronze_stream(self, base_path):
+            df = self.load_stream(base_path)
+            return self.save_stream(base_path, df)
 
 
 class IngestorCDC(Ingestor):
-    def _init_(self, spark, api, catalog, schema, assets):
+    def __init__(self, spark, api, catalog, schema, assets):
 
         super().__init__(spark, api, catalog, schema, assets)
     
