@@ -12,6 +12,6 @@ SELECT
 FROM bronze.painel_macro.bcb
 
 QUALIFY row_number() OVER (
-    PARTITION BY asset::STRING, to_timestamp(date)::DATE 
+    PARTITION BY asset::STRING, to_date(date, "dd/MM/yyyy")
     ORDER BY to_timestamp(extract_date, "yyyyMMdd'T'HHmmss'Z'") DESC
 ) = 1
