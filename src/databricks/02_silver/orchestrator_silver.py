@@ -4,9 +4,7 @@
 # environment_version = "6"
 # ///
 # DBTITLE 1,imports
-import delta
 import sys
-from pyspark.sql import functions as F
 
 sys.path.insert(0, "../lib/")
 
@@ -17,7 +15,7 @@ import ingestors
 
 # DBTITLE 1,variables
 schema = "painel_macro"
-catalog = "bronze"
+catalog = "silver"
 
 api = dbutils.widgets.get("api")
 
@@ -29,21 +27,34 @@ apis = {
     "frankfurther": ["yuan"]
 }
 
-archives_cdc = f"/Volumes/raw/painel_macro/cdc/{api}/*/*.json"
+# COMMAND ----------
 
+if not utils.table_exists(spark, catalog, schema, api):
+
+    print(f"Tabela {catalog}.{schema}.{api} não existente, criando a tabela...")
+
+    query = utils.import_file(api)
+    df_typed = spark.sql(query)
+
+    (df_typed
+            .write
+            .format("delta")
+            .mode("overwrite")
+            .option("delta.enableChangeDataFeed", "true")
+            .option("overwriteSchema", "true")
+            .saveAsTable(f"{catalog}.{schema}.{api}")
+            )
+    print(f"Tabela {catalog}.{schema}.{api} criada!")
+
+else:
+    print(f"Tabela {catalog}.{schema}.{api} já existente!")
 
 # COMMAND ----------
 
-# DBTITLE 1,Tipagem
+ingestor_silver_cdc = ingestors.IngestorCDC(spark=spark, 
+                                        api=api,
+                                        catalog=catalog, 
+                                        schema=schema
+                                        )
 
-
-# COMMAND ----------
-
-ingestor_cdc = ingestors.IngestorCDC(spark=spark, 
-                                    api=api,
-                                    catalog=catalog, 
-                                    schema=schema,
-                                    assets=apis[api]
-                                    )
-
-ingestor_cdc.execute(base_path=archives_cdc)
+ingestor_silver_cdc.execute()

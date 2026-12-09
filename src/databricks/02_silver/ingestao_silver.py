@@ -9,12 +9,14 @@
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM bronze.painel_macro.ptax
+# MAGIC SELECT * FROM silver.painel_macro.brapi
+# MAGIC ORDER BY date;
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM bronze.painel_macro.brapi;
+# MAGIC SELECT * FROM bronze.painel_macro.brapi
+# MAGIC ORDER BY date;
 
 # COMMAND ----------
 
