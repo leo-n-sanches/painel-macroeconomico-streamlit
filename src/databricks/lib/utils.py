@@ -10,6 +10,11 @@ def table_exists(spark, catalog: str, schema: str, api: str):
     return count == 1
 
 
+def import_file(api):
+    with open(f"{api}.sql", "r") as openfile:
+        return openfile.read()
+
+
 def read_apis(spark, api: str, base_path: str, assets: list):
 
     routes = [f"{base_path}/{api}/{asset}/*.json" for asset in assets]
@@ -22,7 +27,6 @@ def read_apis(spark, api: str, base_path: str, assets: list):
                     .withColumn("asset", F.split(F.col("clean_name"), "_")[0])
                     .withColumn("extract_date", F.split(F.col("clean_name"), "_")[1])
                     .withColumn("processed_at", F.date_format(F.current_timestamp(), "yyyyMMdd'T'HHmmss'Z'"))
-                    .withColumn("op", F.lit("U"))
                     .drop("clean_name")
                     )
     return df_read
@@ -45,16 +49,16 @@ def normalize_df(df_read, api: str):
             "tipoBoletim": "tipo_boletim"
         }
         return (
-            df_read.select("asset", "extract_date", "processed_at", "op", F.explode("value").alias("item"))
-              .select("asset", "extract_date", "processed_at", "op", "item.*")
+            df_read.select("asset", "extract_date", "processed_at", F.explode("value").alias("item"))
+              .select("asset", "extract_date", "processed_at", "item.*")
               .withColumnsRenamed(ptax_cols)
         )
         
     elif api == "brapi":
         return (
-            df_read.select("asset", "extract_date", "processed_at", "op", F.explode("results").alias("item"))
-              .select("asset", "extract_date", "processed_at", "op", F.explode("item.data.historicalDataPrice").alias("preco"))
-              .select("asset", "extract_date", "processed_at", "op", "preco.*")
+            df_read.select("asset", "extract_date", "processed_at", F.explode("results").alias("item"))
+              .select("asset", "extract_date", "processed_at", F.explode("item.data.historicalDataPrice").alias("preco"))
+              .select("asset", "extract_date", "processed_at", "preco.*")
               .withColumnRenamed("adjustedClose", "adjusted_close")
         )
         
@@ -77,8 +81,8 @@ def normalize_df(df_read, api: str):
         }
         return (
             df_read.withColumn("ts_map", F.from_json(F.to_json("Time Series (Daily)"), alpha_map))
-              .select("asset", "extract_date", "processed_at", "op", F.explode("ts_map").alias("date", "values"))
-              .select("asset", "extract_date", "processed_at", "op", "date", "values.*")
+              .select("asset", "extract_date", "processed_at", F.explode("ts_map").alias("date", "values"))
+              .select("asset", "extract_date", "processed_at", "date", "values.*")
               .withColumnsRenamed(alpha_cols)
         )
         
