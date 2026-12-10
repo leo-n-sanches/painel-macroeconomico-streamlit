@@ -23,7 +23,7 @@ def extract_urls(name_list_alpha: list[str]) -> list:
     urls = []
 
     for i in name_list_alpha:
-        url = f"https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=NVDA&apikey={ALPHA_TOKEN}"
+        url = f"https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol={i}&apikey={ALPHA_TOKEN}"
         urls.append(url)
 
     return urls
