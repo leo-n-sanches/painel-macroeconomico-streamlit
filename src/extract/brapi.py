@@ -13,25 +13,20 @@ path_storage_brapi = ["./storage/brapi/cdc/"]
 data_range_brapi = "&interval=1d&range=5d"
 # data_range_brapi = "&interval=1d&range=3mo" # Full load
 
-extract_list = [
-    "PETR4",
-    "ITUB4",
-    "VALE3",
-    "ABEV3",
-    "EMBJ3",
-    "BTC"
+name_list_brapi = [
+    "petr4",
+    "itub4",
+    "vale3",
+    "abev3",
+    "embj3",
+    "btc"
 ]
 
-name_list_brapi = [p.lower() for p in extract_list]
-
-def extract_urls(extract_list: list[str]) -> list:
-
-    urls = []
-
-    for i in extract_list:
-        url = f"https://brapi.dev/api/v2/stocks/historical?symbols={i}{data_range_brapi}&token={BRAPI_TOKEN}"
-        urls.append(url)
-
-    return urls
-
-urls_brapi = extract_urls(extract_list=extract_list)
+urls_brapi = [
+    f"https://brapi.dev/api/v2/stocks/historical?symbols=PETR4{data_range_brapi}&token={BRAPI_TOKEN}",
+    f"https://brapi.dev/api/v2/stocks/historical?symbols=ITUB4{data_range_brapi}&token={BRAPI_TOKEN}",
+    f"https://brapi.dev/api/v2/stocks/historical?symbols=VALE3{data_range_brapi}&token={BRAPI_TOKEN}",
+    f"https://brapi.dev/api/v2/stocks/historical?symbols=ABEV3{data_range_brapi}&token={BRAPI_TOKEN}",
+    f"https://brapi.dev/api/v2/stocks/historical?symbols=EMBJ3{data_range_brapi}&token={BRAPI_TOKEN}",
+    f"https://brapi.dev/api/v2/crypto?coin=BTC&currency=BRL{data_range_brapi}&token={BRAPI_TOKEN}"
+]
