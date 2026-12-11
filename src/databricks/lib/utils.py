@@ -56,23 +56,24 @@ def normalize_df(df_read, api: str):
         
     elif api == "brapi":
 
-        if df_read.select("asset").first()[0] == "btc":
-
-              return (
-              df_read.select("asset", "extract_date", "processed_at", F.explode("coins").alias("item"))
-              .select("asset", "extract_date", "processed_at", F.explode("item.historicalDataPrice").alias("preco"))
-              .select("asset", "extract_date", "processed_at", "preco.*")
-              .withColumnRenamed("adjustedClose", "adjusted_close")
+        df_btc = (
+            df_read.filter(F.lower(F.col("asset")) == "btc")
+            .select("asset", "extract_date", "processed_at", F.explode("coins").alias("item"))
+            .select("asset", "extract_date", "processed_at", F.explode("item.historicalDataPrice").alias("preco"))
+            .select("asset", "extract_date", "processed_at", "preco.*")
+            .withColumnRenamed("adjustedClose", "adjusted_close")
         )
 
-        elif df_read.select("asset").first()[0] in ["petr4", "itub4", "vale3", "abev3", "embj3"]:
-            
-            return (
-                df_read.select("asset", "extract_date", "processed_at", F.explode("results").alias("item"))
-                .select("asset", "extract_date", "processed_at", F.explode("item.data.historicalDataPrice").alias("preco"))
-                .select("asset", "extract_date", "processed_at", "preco.*")
-                .withColumnRenamed("adjustedClose", "adjusted_close")
-            )
+        assets = ["petr4", "itub4", "vale3", "abev3", "embj3"]
+        df_assets = (
+            df_read.filter(F.lower(F.col("asset")).isin(assets))
+            .select("asset", "extract_date", "processed_at", F.explode("results").alias("item"))
+            .select("asset", "extract_date", "processed_at", F.explode("item.data.historicalDataPrice").alias("preco"))
+            .select("asset", "extract_date", "processed_at", "preco.*")
+            .withColumnRenamed("adjustedClose", "adjusted_close")
+        )
+
+        return df_btc.unionByName(df_assets)
         
     elif api == "alphavantage":
         alpha_map = """
