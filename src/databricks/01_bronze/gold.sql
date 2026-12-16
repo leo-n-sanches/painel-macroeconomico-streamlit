@@ -144,12 +144,86 @@ WHERE is_current = true
 
 -- COMMAND ----------
 
+with teste AS ( 
+
+    SELECT "alphavantage"::STRING as api,
+        asset,
+        date,
+        open,
+        close
+
+    from silver.painel_macro.alphavantage
+
+    WHERE is_current = true
+
+    UNION ALL
+
+    SELECT "brapi"::STRING as api,
+        asset,
+        date,
+        close,
+        open
+
+    from silver.painel_macro.brapi
+
+    WHERE is_current = true
+),
+
+teste2 AS (
+
 SELECT date,
+       cotacao_venda
+
+FROM silver.painel_macro.ptax
+
+WHERE is_current = true
+AND asset = "dolar"
+
+),
+--
+teste3 (
+    SELECT a.api,
+        a.asset,
+        a.date,
+        a.open,
+        a.close,
+        b.cotacao_venda AS dolar
+
+    FROM teste as a
+    LEFT JOIN teste2 as b
+    ON a.date = b.date
+)
+
+SELECT api,
+       asset,
+       date,
+       open,
+       close,
+       coalesce(dolar, (SELECT dolar FROM teste3)) AS dolar
+
+FROM teste3
+
+-- COMMAND ----------
+
+SELECT 
+       DISTINCT asset,
+       "ptax"::STRING as api,
+       date,
        cotacao_venda
 
 from silver.painel_macro.ptax
 
 WHERE is_current = true
-AND asset = "dolar"
 
-LIMIT 5
+UNION ALL
+
+SELECT DISTINCT asset,
+      "frankfurther"::STRING as api,
+       date,
+       rate
+
+from silver.painel_macro.frankfurther
+
+WHERE is_current = true
+
+ORDER BY date DESC

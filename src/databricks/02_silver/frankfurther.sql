@@ -5,7 +5,7 @@ SELECT
         base::STRING AS base,
         date::DATE as date,
         quote::STRING AS quote,
-        rate::DECIMAL(12,5) as rate,
+        rate::DOUBLE as rate,
         (sha2(concat_ws('|', rate), 256)) AS row_hash,
         to_timestamp(extract_date, "yyyyMMdd'T'HHmmss'Z'") AS start_date,
         CAST(NULL AS timestamp) AS end_date,

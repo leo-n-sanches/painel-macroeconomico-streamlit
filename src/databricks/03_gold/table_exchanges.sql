@@ -1,19 +1,61 @@
-SELECT "ptax"::STRING as api,
-       asset,
-       date,
-       cotacao_venda
+CREATE TABLE IF NOT EXISTS gold.painel_macro.table_exchanges
+(
+    api STRING,
+    asset STRING,
+    date DATE,
+    value DOUBLE,
+    diff_percent DOUBLE,
+    diff DOUBLE
+)
 
-from silver.painel_macro.ptax
+USING DELTA
+TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true');
 
-WHERE is_current = true
+MERGE INTO gold.painel_macro.table_exchanges AS y
+USING (
 
-UNION ALL
+WITH teste AS (
 
-SELECT "frankfurther"::STRING as api,
-       asset,
-       date,
-       rate
+    SELECT "ptax"::STRING as api,
+        asset,
+        date,
+        cotacao_venda as value
 
-from silver.painel_macro.frankfurther
+    from silver.painel_macro.ptax
 
-WHERE is_current = true
+    WHERE is_current = true
+
+    UNION ALL
+
+    SELECT "frankfurther"::STRING as api,
+        asset,
+        date,
+        rate as value
+
+    from silver.painel_macro.frankfurther
+
+    WHERE is_current = true
+)
+
+SELECT *,
+    COALESCE((value - LAG(value) OVER(PARTITION BY asset ORDER BY date))/LAG(value) OVER(PARTITION BY asset ORDER BY date), 0)::DOUBLE AS diff_percent,
+    COALESCE((value - LAG(value) OVER(PARTITION BY asset ORDER BY date)), 0)::DOUBLE AS diff
+
+FROM teste
+
+) AS x
+ON y.date = x.date AND y.asset = x.asset
+
+WHEN MATCHED AND (
+    y.diff_percent IS DISTINCT FROM x.diff_percent OR
+    y.diff IS DISTINCT FROM x.diff OR
+    y.value IS DISTINCT FROM x.value
+)
+    THEN UPDATE SET 
+    y.value = x.value,
+    y.diff_percent = x.diff_percent,
+    y.diff = x.diff
+
+WHEN NOT MATCHED
+    THEN INSERT (api, asset, date, value, diff_percent, diff)
+    VALUES (x.api, x.asset, x.date, x.value, x.diff_percent, x.diff)

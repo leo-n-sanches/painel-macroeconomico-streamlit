@@ -3,63 +3,22 @@
 # [tool.databricks.environment]
 # environment_version = "6"
 # ///
-import sys
+import os
 
-sys.path.insert(0, "../lib/")
+tables = [i.replace(".sql", "") for i in os.listdir(".") if i.endswith(".sql")]
 
-import utils
-import ingestors
+for table in tables:
+    try:
+        with open (f"{table}.sql", "r") as file_name:
+            script_sql = file_name.read()
 
-# COMMAND ----------
+        comandos = [cmd.strip() for cmd in script_sql.split(";") if cmd.strip()]
 
-schema = "painel_macro"
-catalog = "gold"
+        for cmd in comandos:
+            spark.sql(cmd)
+            
+        print(f"Tabela {table} atualizada com sucesso.")
 
-api = dbutils.widgets.get("api")
-
-apis = {
-    "alphavantage": ["aapl", "amzn", "googl", "msft", "nvda"],
-    "bcb":          ["ipca", "selic"],
-    "ptax":         ["dolar", "euro"],
-    "brapi":        ["abev3", "btc", "embj3", "itub4", "petr4", "vale3"],
-    "frankfurther": ["yuan"]
-}
-
-assets = apis[api]
-
-# COMMAND ----------
-
-# MAGIC %skip
-# MAGIC if not utils.table_exists(spark=spark, catalog=catalog, schema=schema, api=api):
-# MAGIC
-# MAGIC     print(f"Tabela {catalog}.{schema}.{api} não existente, criando a tabela...")
-# MAGIC
-# MAGIC     # ingest_full_load = ingestors.Ingestor(spark=spark, 
-# MAGIC     #                                       api=api,
-# MAGIC     #                                       catalog=catalog, 
-# MAGIC     #                                       schema=schema
-# MAGIC     #                                       )
-# MAGIC
-# MAGIC     # ingest_full_load.execute_bronze_full_load(base_path=archives_full_load, assets=assets)
-# MAGIC     
-# MAGIC     print(f"Tabela {catalog}.{schema}.{api}")
-# MAGIC
-# MAGIC else:
-# MAGIC
-# MAGIC     print(f"Tabela {catalog}.{schema}.{api} já existente")
-
-# COMMAND ----------
-
-# MAGIC %skip
-# MAGIC def load_gold(api):
-# MAGIC     df = (spark
-# MAGIC                 .readStream
-# MAGIC                 .option("readChangeFeed", "true")
-# MAGIC                 .table(f"silver.painel_macro.{api}")
-# MAGIC                 .filter("is_current = true")
-# MAGIC                 )
-# MAGIC     return df
-# MAGIC
-# MAGIC teste = load_gold(api=api)
-# MAGIC
-# MAGIC display(teste)
+    except Exception as e:
+        print(f"Falha ao processar a tabela '{table}', erro: {e}")
+        raise
