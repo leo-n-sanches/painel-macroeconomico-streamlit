@@ -175,10 +175,19 @@ class IngestorCDC(Ingestor):
         return self.save(df)
 
 
+class IngestorGold(Ingestor):
+    def __init__(self, spark, api, catalog, schema):
 
+        super().__init__(spark, api, catalog, schema)
 
-
-
+    def load_gold(self):
+        df = (self.spark
+                    .readStream
+                    .option("readChangeFeed", "true")
+                    .table(f"silver.painel_macro.{self.api}")
+                    .filter("is_current = true")
+                    )
+        return df
 
 
 

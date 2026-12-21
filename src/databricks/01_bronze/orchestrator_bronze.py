@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # DBTITLE 1,imports
 import sys
 
@@ -23,6 +27,7 @@ apis = {
     "frankfurther": ["yuan"]
 }
 
+assets = apis[api]
 archives_full_load = "/Volumes/raw/painel_macro/full_load"
 archives_cdc = f"/Volumes/raw/painel_macro/cdc/{api}/"
 
@@ -39,7 +44,7 @@ if not utils.table_exists(spark=spark, catalog=catalog, schema=schema, api=api):
                                           schema=schema
                                           )
 
-    ingest_full_load.execute_bronze_full_load(base_path=archives_full_load, assets=apis[api])
+    ingest_full_load.execute_bronze_full_load(base_path=archives_full_load, assets=assets)
     
     print(f"Tabela {catalog}.{schema}.{api}")
 
