@@ -2,8 +2,8 @@ CREATE TABLE IF NOT EXISTS gold.painel_macro.table_generals
 
 (
     asset STRING,
-    last_value DOUBLE,
-    diff_percent DOUBLE,
+    last_value DECIMAL(15, 6),
+    diff_percent DECIMAL(15, 8),
     date DATE
 )
 
@@ -16,7 +16,7 @@ USING
 (
     SELECT DISTINCT asset,
         cotacao_venda AS last_value,
-        COALESCE((cotacao_venda - LAG(cotacao_venda) OVER(PARTITION BY asset ORDER BY date))/LAG(cotacao_venda) OVER(PARTITION BY asset ORDER BY date), 0)::DOUBLE AS diff_percent,
+        COALESCE((cotacao_venda - LAG(cotacao_venda) OVER(PARTITION BY asset ORDER BY date))/LAG(cotacao_venda) OVER(PARTITION BY asset ORDER BY date), 0)::DECIMAL(15, 8) AS diff_percent,
         date
 
     FROM silver.painel_macro.ptax
@@ -28,7 +28,7 @@ USING
 
     SELECT asset,
         rate as last_value,
-        COALESCE((rate - LAG(rate) OVER(PARTITION BY asset ORDER BY date))/LAG(rate) OVER(PARTITION BY asset ORDER BY date), 0)::DOUBLE AS diff_percent,
+        COALESCE((rate - LAG(rate) OVER(PARTITION BY asset ORDER BY date))/LAG(rate) OVER(PARTITION BY asset ORDER BY date), 0)::DECIMAL(15, 8) AS diff_percent,
         date
 
     FROM silver.painel_macro.frankfurther
@@ -40,7 +40,7 @@ USING
 
     SELECT asset,
         valor as last_value,
-        COALESCE((valor - LAG(valor) OVER(PARTITION BY asset ORDER BY date))/LAG(valor) OVER(PARTITION BY asset ORDER BY date), 0)::DOUBLE AS diff_percent,
+        COALESCE((valor - LAG(valor) OVER(PARTITION BY asset ORDER BY date))/LAG(valor) OVER(PARTITION BY asset ORDER BY date), 0)::DECIMAL(15, 8) AS diff_percent,
         date
 
     FROM silver.painel_macro.bcb
@@ -53,7 +53,7 @@ USING
 
     SELECT asset,
         close as last_value,
-        COALESCE((close - LAG(close) OVER(PARTITION BY asset ORDER BY date))/LAG(close) OVER(PARTITION BY asset ORDER BY date), 0)::DOUBLE AS diff_percent,
+        COALESCE((close - LAG(close) OVER(PARTITION BY asset ORDER BY date))/LAG(close) OVER(PARTITION BY asset ORDER BY date), 0)::DECIMAL(15, 8) AS diff_percent,
         date
 
     FROM silver.painel_macro.alphavantage
@@ -65,7 +65,7 @@ USING
 
     SELECT asset,
         close as last_value,
-        COALESCE((close - LAG(close) OVER(PARTITION BY asset ORDER BY date))/LAG(close) OVER(PARTITION BY asset ORDER BY date), 0)::DOUBLE AS diff_percent,
+        COALESCE((close - LAG(close) OVER(PARTITION BY asset ORDER BY date))/LAG(close) OVER(PARTITION BY asset ORDER BY date), 0)::DECIMAL(15, 8) AS diff_percent,
         date
 
     FROM silver.painel_macro.brapi

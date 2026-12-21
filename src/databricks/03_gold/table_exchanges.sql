@@ -3,9 +3,9 @@ CREATE TABLE IF NOT EXISTS gold.painel_macro.table_exchanges
     api STRING,
     asset STRING,
     date DATE,
-    value DOUBLE,
-    diff_percent DOUBLE,
-    diff DOUBLE
+    value DECIMAL(15, 6),
+    diff_percent DECIMAL(15, 8),
+    diff DECIMAL(15, 6)
 )
 
 USING DELTA
@@ -38,8 +38,8 @@ WITH teste AS (
 )
 
 SELECT *,
-    COALESCE((value - LAG(value) OVER(PARTITION BY asset ORDER BY date))/LAG(value) OVER(PARTITION BY asset ORDER BY date), 0)::DOUBLE AS diff_percent,
-    COALESCE((value - LAG(value) OVER(PARTITION BY asset ORDER BY date)), 0)::DOUBLE AS diff
+    COALESCE((value - LAG(value) OVER(PARTITION BY asset ORDER BY date))/LAG(value) OVER(PARTITION BY asset ORDER BY date), 0)::DECIMAL(15, 8) AS diff_percent,
+    COALESCE((value - LAG(value) OVER(PARTITION BY asset ORDER BY date)), 0)::DECIMAL(15, 6) AS diff
 
 FROM teste
 

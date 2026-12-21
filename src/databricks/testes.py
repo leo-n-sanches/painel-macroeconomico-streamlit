@@ -24,12 +24,17 @@
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM silver.painel_macro.brapi
+# MAGIC SELECT * FROM silver.painel_macro.bcb
+# MAGIC WHERE is_current IS TRUE
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC SELECT * FROM gold.painel_macro.table_ipca;
+# MAGIC -- SELECT * FROM gold.painel_macro.table_exchanges;
+# MAGIC -- SELECT * FROM gold.painel_macro.table_stocks WHERE asset = "btc" ORDER BY date DESC;
+# MAGIC -- SELECT * FROM gold.painel_macro.table_selic;
+# MAGIC -- SELECT * FROM gold.painel_macro.table_generals;
 
 # COMMAND ----------
 
