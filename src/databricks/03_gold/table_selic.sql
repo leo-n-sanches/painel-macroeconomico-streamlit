@@ -1,8 +1,8 @@
 CREATE TABLE IF NOT EXISTS gold.painel_macro.table_selic (
   asset STRING,
   date DATE,
-  selic_annual DOUBLE,
-  selic_daily DOUBLE
+  selic_annual DECIMAL(8, 4),
+  selic_daily DECIMAL(15, 12)
 )
 USING DELTA
 TBLPROPERTIES (
@@ -14,11 +14,11 @@ USING (
   SELECT 
     asset,
     date::DATE AS date,
-    valor::DOUBLE AS selic_annual,
+    valor::DECIMAL(8, 4) AS selic_annual,
     (CASE 
-        WHEN DAYOFWEEK(date) BETWEEN 2 AND 6 THEN POWER(1 + valor, 1.0 / 262.0) - 1
+        WHEN DAYOFWEEK(date) BETWEEN 2 AND 6 THEN POWER(1 + (valor/100), 1.0 / 261) - 1
         ELSE 0 
-      END)::DOUBLE AS selic_daily
+      END)::DECIMAL(15, 12) AS selic_daily
       
   FROM silver.painel_macro.bcb
   WHERE is_current = true

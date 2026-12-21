@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS gold.painel_macro.table_ipca 
 (
   asset STRING,
-  valor DOUBLE,
+  value DECIMAL(8, 4),
   date DATE
 )
 
@@ -13,7 +13,7 @@ USING
 
 (
 SELECT asset, 
-     valor, 
+     valor as value, 
      date
 
 FROM silver.painel_macro.bcb
@@ -23,8 +23,8 @@ WHERE is_current = true AND asset = 'ipca'
 ON y.asset = x.asset
 AND y.date = x.date
 
-WHEN MATCHED AND y.valor IS DISTINCT FROM x.valor THEN
-  UPDATE SET y.valor = x.valor
+WHEN MATCHED AND y.value IS DISTINCT FROM x.value THEN
+  UPDATE SET y.value = x.value
 
 WHEN NOT MATCHED THEN
-  INSERT (asset, valor, date) VALUES (x.asset, x.valor, x.date);
+  INSERT (asset, value, date) VALUES (x.asset, x.value, x.date);
